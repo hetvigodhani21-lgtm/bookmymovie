@@ -1,0 +1,31 @@
+@model MovieCardViewModel
+@inject IAppClock Clock
+@{
+    var comingSoon = Model.ReleaseDate > Clock.Today;
+    var genres = string.Join(", ", Model.Genres.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(2));
+}
+<a class="movie-card" asp-area="" asp-controller="Movies" asp-action="Details" asp-route-id="@Model.Id" aria-label="@Model.Title">
+    <div class="movie-card-media">
+        <partial name="_Poster" model="new PosterViewModel(Model.Id, Model.Title, Model.PosterPath)" />
+        <div class="movie-card-badges">
+            @if (comingSoon)
+            {
+                <span class="badge-glass"><i class="bi bi-calendar-event" aria-hidden="true"></i> @Formats.ShortDate(Model.ReleaseDate)</span>
+            }
+            else if (Model.AverageRating is double rating)
+            {
+                <span class="badge-glass" title="@Model.ReviewCount @(Model.ReviewCount == 1 ? "rating" : "ratings")"><i class="bi bi-star-fill" aria-hidden="true"></i> @rating.ToString("0.0")</span>
+            }
+            else
+            {
+                <span></span>
+            }
+            <span class="badge-glass">@Model.Certificate</span>
+        </div>
+        <div class="movie-card-cta" aria-hidden="true"><span>@(comingSoon ? "View details" : "Book now")</span></div>
+    </div>
+    <div class="movie-card-body">
+        <h3 class="movie-card-title">@Model.Title</h3>
+        <p class="movie-card-meta">@Model.Language · @genres</p>
+    </div>
+</a>

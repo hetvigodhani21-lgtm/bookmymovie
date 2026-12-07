@@ -1,0 +1,114 @@
+@model SeatMapViewModel
+@{
+    ViewData["Title"] = $"Select seats — {Model.MovieTitle}";
+    var showtimesDate = Model.StartTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+<section class="page-hero">
+    @if (Model.BackdropPath is not null)
+    {
+        <div class="bg"><img src="@Model.BackdropPath" alt="" /></div>
+    }
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="thumb d-none d-sm-block"><partial name="_Poster" model="new PosterViewModel(Model.MovieId, Model.MovieTitle, Model.PosterPath, null, true)" /></div>
+            <div>
+                <h1 class="h3 mb-2">@Model.MovieTitle <span class="cert align-middle ms-1">@Model.Certificate</span></h1>
+                <p class="text-2 mb-0 small">
+                    <i class="bi bi-buildings me-1" aria-hidden="true"></i>@Model.TheatreName · @Model.ScreenName
+                    <span class="mx-2 text-3">|</span>
+                    <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>@Formats.DateAndTime(Model.StartTime)
+                </p>
+            </div>
+        </div>
+        <a class="btn btn-ghost" asp-controller="Movies" asp-action="Showtimes" asp-route-id="@Model.MovieId" asp-route-date="@showtimesDate">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Change showtime
+        </a>
+    </div>
+</section>
+
+<div class="container py-4">
+    <ol class="steps" aria-label="Booking steps">
+        <li class="current"><span class="num">1</span>Choose seats</li>
+        <li class="sep" aria-hidden="true"></li>
+        <li><span class="num">2</span>Pay</li>
+        <li class="sep" aria-hidden="true"></li>
+        <li><span class="num">3</span>E-ticket</li>
+    </ol>
+
+    @if (!Model.IsBookable)
+    {
+        <div class="alert alert-warning"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>@Model.ClosedReason</span></div>
+    }
+
+    <form id="seat-form" asp-controller="Bookings" asp-action="Hold" method="post"
+          data-max-seats="@Model.MaxSeats" data-fee="@Model.ConvenienceFeePerTicket.ToString(CultureInfo.InvariantCulture)">
+        <input type="hidden" name="showId" value="@Model.ShowId" />
+
+        <div class="seat-stage">
+            <div class="seat-map-scroll">
+                <div class="seat-map">
+                    @foreach (var block in Model.Sections)
+                    {
+                        <div class="seat-section">
+                            <div class="seat-section-title"><span>@block.Name</span><span class="price">@Formats.Inr(block.Price)</span></div>
+                            @foreach (var row in block.Rows)
+                            {
+                                <div class="seat-row">
+                                    <span class="row-label">@row.Row</span>
+                                    @foreach (var seat in row.Seats)
+                                    {
+                                        if (Model.AisleAfter > 0 && seat.Number == Model.AisleAfter + 1)
+                                        {
+                                            <span class="aisle" aria-hidden="true"></span>
+                                        }
+
+                                        var unavailable = seat.State != SeatState.Available || !Model.IsBookable;
+                                        var status = seat.State switch
+                                        {
+                                            SeatState.Booked => "sold",
+                                            SeatState.Held => "being booked",
+                                            _ => Formats.Inr(block.Price),
+                                        };
+                                        <input type="checkbox" class="seat-input" id="seat-@seat.Id" name="seatIds" value="@seat.Id"
+                                               data-label="@seat.Label" data-price="@block.Price.ToString(CultureInfo.InvariantCulture)"
+                                               checked="@(seat.Preselected && Model.IsBookable)" disabled="@unavailable" />
+                                        <label for="seat-@seat.Id" class="seat seat-@seat.State.ToString().ToLowerInvariant()" title="@seat.Label · @status">@seat.Number</label>
+                                    }
+                                    <span class="row-label">@row.Row</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                    <div class="screen-indicator">
+                        <div class="screen" aria-hidden="true"></div>
+                        <span>Screen this way</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="seat-legend">
+                <span><i class="seat seat-available"></i>Available</span>
+                <span><i class="seat seat-selected"></i>Selected</span>
+                <span><i class="seat seat-held"></i>Being booked</span>
+                <span><i class="seat seat-booked"></i>Sold</span>
+            </div>
+        </div>
+
+        @if (Model.IsBookable)
+        {
+            <div class="seat-summary" id="seat-summary" aria-live="polite">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <div class="count" id="selected-seats">No seats selected</div>
+                        <small class="text-3">Tickets <span id="selected-total" class="text-2 fw-semibold">₹0</span> · @Formats.Inr(Model.ConvenienceFeePerTicket) fee per ticket · up to @Model.MaxSeats seats</small>
+                    </div>
+                    <button type="submit" id="seat-submit" class="btn btn-brand btn-lg px-4" disabled>Proceed</button>
+                </div>
+            </div>
+        }
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/seat-map.js" asp-append-version="true"></script>
+}

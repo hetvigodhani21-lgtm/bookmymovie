@@ -1,0 +1,24 @@
+@model BookingListViewModel
+@{
+    ViewData["Title"] = "Bookings";
+}
+<div class="admin-page-head">
+    <h1>Bookings</h1>
+</div>
+<form method="get" class="admin-filters">
+    <input type="search" name="q" value="@Model.Query" class="form-control" placeholder="Booking ID, email or name" aria-label="Search bookings" />
+    <select name="status" class="form-select" aria-label="Status">
+        <option value="">Any status</option>
+        @foreach (var status in Enum.GetValues<BookingStatus>())
+        {
+            <option value="@status" selected="@(Model.Status == status)">@status</option>
+        }
+    </select>
+    <input type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" aria-label="Booked from" />
+    <input type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" aria-label="Booked until" />
+    <button type="submit" class="btn btn-outline-secondary">Filter</button>
+</form>
+<div class="admin-card">
+    <partial name="_BookingTable" model="Model.Bookings.Items" />
+</div>
+<partial name="_Pager" model='PagerViewModel.For(Model.Bookings, "Index", new { q = Model.Query, status = Model.Status?.ToString(), from = Model.From?.ToString("yyyy-MM-dd"), to = Model.To?.ToString("yyyy-MM-dd") })' />

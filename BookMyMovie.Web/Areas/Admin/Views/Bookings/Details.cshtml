@@ -1,0 +1,127 @@
+@model TicketViewModel
+@{
+    ViewData["Title"] = $"Booking {Model.Reference}";
+}
+<div class="admin-page-head">
+    <div>
+        <h1 class="font-monospace">@Model.Reference</h1>
+        <p class="text-muted mb-0">Booked @Formats.DateAndTime(Model.CreatedAt) by @Model.CustomerName (@Model.CustomerEmail)</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <span class="status-pill status-@Model.Status.ToString().ToLowerInvariant() fs-6">@Model.Status</span>
+        @if (Model.Status == BookingStatus.Confirmed)
+        {
+            <a class="btn btn-outline-secondary" asp-controller="Tickets" asp-action="Verify" asp-route-code="@Model.Reference">Verify / admit</a>
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="admin-card">
+            <h2 class="viz-title">Show</h2>
+            <p class="mb-1 fw-semibold">@Model.MovieTitle <span class="text-muted fw-normal">· @Model.Certificate · @Model.Language</span></p>
+            <p class="mb-1">@Formats.DateAndTime(Model.StartTime) · @Model.TheatreName, @Model.ScreenName</p>
+            <p class="mb-0">Seats: <strong>@string.Join(", ", Model.SeatLabels)</strong></p>
+            @if (Model.ShowCancelled)
+            {
+                <p class="text-danger small mt-2 mb-0">This show was cancelled.</p>
+            }
+            @if (Model.CancellationReason is not null)
+            {
+                <p class="text-muted small mt-2 mb-0">Note: @Model.CancellationReason</p>
+            }
+            @if (Model.CheckedInAt is not null)
+            {
+                <p class="small mt-2 mb-0"><span class="status-icon status-good" aria-hidden="true">✓</span> Admitted at @Formats.DateAndTime(Model.CheckedInAt.Value)</p>
+            }
+        </div>
+
+        <div class="admin-card mt-3">
+            <h2 class="viz-title">Payments &amp; refunds</h2>
+            @if (Model.Payments.Count == 0)
+            {
+                <p class="text-muted small mb-0">No payment was attempted.</p>
+            }
+            else
+            {
+                <table class="table admin-table mb-0 align-middle">
+                    <thead><tr><th>Order / payment</th><th class="text-end">Amount</th><th>Payment</th><th>Refund</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var payment in Model.Payments)
+                        {
+                            <tr>
+                                <td class="small">
+                                    <div class="font-monospace">@(payment.OrderId ?? "—")</div>
+                                    <div class="font-monospace text-muted">@payment.PaymentId</div>
+                                    <div class="text-muted">@payment.Provider · @Formats.DateAndTime(payment.CreatedAt)@(payment.Method is null ? null : $" · {payment.Method}")</div>
+                                    @if (payment.LastError is not null)
+                                    {
+                                        <div class="text-danger">@payment.LastError</div>
+                                    }
+                                </td>
+                                <td class="text-end">@Formats.Inr(payment.Amount)</td>
+                                <td>@payment.Status</td>
+                                <td class="small">
+                                    @if (payment.RefundStatus != RefundStatus.None)
+                                    {
+                                        <div>@payment.RefundStatus · @Formats.Inr(payment.RefundAmount)</div>
+                                        <div class="font-monospace text-muted">@payment.RefundId</div>
+                                        @if (payment.RefundError is not null)
+                                        {
+                                            <div class="text-danger">@payment.RefundError (attempt @payment.RefundAttempts)</div>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (payment.RefundStatus is RefundStatus.Pending or RefundStatus.Failed)
+                                    {
+                                        <form asp-action="RetryRefund" method="post">
+                                            <input type="hidden" name="paymentId" value="@payment.Id" />
+                                            <input type="hidden" name="reference" value="@Model.Reference" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Retry refund</button>
+                                        </form>
+                                    }
+                                    @if (payment.Status == PaymentStatus.Created && payment.OrderId is not null)
+                                    {
+                                        <form asp-action="CheckPayment" method="post">
+                                            <input type="hidden" name="paymentId" value="@payment.Id" />
+                                            <input type="hidden" name="reference" value="@Model.Reference" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Check status</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="admin-card">
+            <h2 class="viz-title">Amount</h2>
+            @foreach (var line in Model.PriceLines)
+            {
+                <div class="summary-line"><span>@line.Category × @line.Count</span><span>@Formats.Inr(line.Total)</span></div>
+            }
+            @if (Model.DiscountAmount > 0)
+            {
+                <div class="summary-line"><span>Discount (@Model.CouponCode)</span><span>− @Formats.Inr(Model.DiscountAmount)</span></div>
+            }
+            <div class="summary-line"><span>Convenience fee</span><span>@Formats.Inr(Model.ConvenienceFee)</span></div>
+            <div class="summary-line total"><span>Total</span><span>@Formats.Inr(Model.TotalAmount)</span></div>
+        </div>
+        @if (Model.QrCodeDataUri is not null)
+        {
+            <div class="admin-card mt-3 text-center">
+                <img src="@Model.QrCodeDataUri" alt="Ticket QR code" class="ticket-qr" />
+            </div>
+        }
+    </div>
+</div>
+<a class="btn btn-link px-0 mt-3" asp-action="Index">← All bookings</a>

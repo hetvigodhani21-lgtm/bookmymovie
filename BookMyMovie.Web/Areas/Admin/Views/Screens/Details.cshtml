@@ -1,0 +1,52 @@
+@model ScreenDetailsViewModel
+@{
+    var screen = Model.Screen;
+    ViewData["Title"] = $"{screen.Name} · {screen.Theatre.Name}";
+}
+<div class="admin-page-head">
+    <div>
+        <h1>@screen.Name</h1>
+        <p class="text-muted mb-0">@screen.Theatre.Name, @screen.Theatre.City.Name · @screen.Seats.Count seats · @Model.ShowCount shows scheduled (all time)</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@screen.Id">Edit screen</a>
+        <a class="btn btn-brand" asp-controller="Shows" asp-action="Create" asp-route-screenId="@screen.Id">Schedule show</a>
+    </div>
+</div>
+
+<div class="seat-map-scroll">
+    <div class="seat-map">
+        @foreach (var block in Model.Sections)
+        {
+            <div class="seat-section">
+                <div class="seat-section-title">@block.Name.ToUpperInvariant() · @block.Rows.Sum(r => r.Seats.Count) seats</div>
+                @foreach (var row in block.Rows)
+                {
+                    <div class="seat-row">
+                        <span class="row-label">@row.Row</span>
+                        @foreach (var seat in row.Seats)
+                        {
+                            if (screen.AisleAfter > 0 && seat.Number == screen.AisleAfter + 1)
+                            {
+                                <span class="aisle"></span>
+                            }
+                            <span class="seat seat-preview seat-@block.Category.ToString().ToLowerInvariant()">@seat.Number</span>
+                        }
+                        <span class="row-label">@row.Row</span>
+                    </div>
+                }
+            </div>
+        }
+        <div class="screen-indicator"><div class="screen"></div><span>Screen</span></div>
+    </div>
+</div>
+
+<div class="d-flex gap-2 mt-3">
+    <a class="btn btn-link px-0" asp-controller="Theatres" asp-action="Details" asp-route-id="@screen.TheatreId">← Back to @screen.Theatre.Name</a>
+    @if (Model.ShowCount == 0)
+    {
+        <form asp-action="Delete" asp-route-id="@screen.Id" method="post" class="ms-auto" data-confirm="Delete @screen.Name and its seats?">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Delete screen</button>
+        </form>
+    }
+</div>

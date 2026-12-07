@@ -1,0 +1,161 @@
+@model MovieDetailsViewModel
+@{
+    var movie = Model.Movie;
+    ViewData["Title"] = movie.Title;
+    var form = Model.ReviewForm;
+    static int Hue(string text) => text.Sum(c => c) * 37 % 360;
+}
+<section class="backdrop-hero @(movie.BackdropPath is null ? "no-image" : null)">
+    @if (movie.BackdropPath is not null)
+    {
+        <div class="bg"><img src="@movie.BackdropPath" alt="" fetchpriority="high" /></div>
+    }
+    <div class="container">
+        <div class="row g-4 g-lg-5 align-items-end">
+            <div class="col-6 col-sm-4 col-md-3 mx-auto mx-md-0">
+                <div class="details-poster"><partial name="_Poster" model="new PosterViewModel(movie.Id, movie.Title, movie.PosterPath, null, true)" /></div>
+            </div>
+            <div class="col-md-9">
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="tag tag-solid"><i class="bi bi-translate" aria-hidden="true"></i>@movie.Language</span>
+                    <span class="tag tag-solid">@movie.Certificate</span>
+                    @foreach (var genre in movie.GetGenres())
+                    {
+                        <span class="tag tag-solid">@genre</span>
+                    }
+                </div>
+                <h1 class="details-title">@movie.Title</h1>
+                @if (Model.AverageRating is double average)
+                {
+                    <div class="rating-block">
+                        <div class="score"><i class="bi bi-star-fill star" aria-hidden="true"></i> @average.ToString("0.0")/5</div>
+                        <div class="votes">@Model.ReviewCount @(Model.ReviewCount == 1 ? "rating" : "ratings")</div>
+                        <a href="#reviews" class="btn btn-sm btn-ghost">Rate now</a>
+                    </div>
+                }
+                <ul class="meta-list">
+                    <li><i class="bi bi-clock" aria-hidden="true"></i>@Formats.Duration(movie.DurationMinutes)</li>
+                    <li><i class="bi bi-calendar3" aria-hidden="true"></i>@(Model.IsComingSoon ? "Releasing" : "Released") @Formats.Date(movie.ReleaseDate)</li>
+                    <li><i class="bi bi-geo-alt" aria-hidden="true"></i>@(Model.City?.Name ?? "Choose a city")</li>
+                </ul>
+                <div class="d-flex flex-wrap gap-2">
+                    @if (Model.HasShowsInCity)
+                    {
+                        <a class="btn btn-brand btn-lg px-4" asp-action="Showtimes" asp-route-id="@movie.Id"><i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i> Book tickets</a>
+                    }
+                    else if (Model.IsComingSoon)
+                    {
+                        <span class="btn btn-ghost btn-lg disabled" aria-disabled="true"><i class="bi bi-bell me-1" aria-hidden="true"></i> Coming soon to cinemas</span>
+                    }
+                    else
+                    {
+                        <span class="btn btn-ghost btn-lg disabled" aria-disabled="true">No shows in @(Model.City?.Name ?? "your city") right now</span>
+                    }
+                    @if (!string.IsNullOrEmpty(movie.TrailerYouTubeId))
+                    {
+                        <a class="btn btn-glass btn-lg" href="#trailer"><i class="bi bi-play-fill me-1" aria-hidden="true"></i> Watch trailer</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container">
+    <div class="row g-4 mt-1">
+        <div class="col-lg-8">
+            <div class="panel">
+                <h2 class="panel-title"><i class="bi bi-film" aria-hidden="true"></i>About the movie</h2>
+                <p class="text-2 mb-0 fs-6 lh-lg">@movie.Description</p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(movie.TrailerYouTubeId))
+            {
+                <div class="panel mt-4" id="trailer">
+                    <h2 class="panel-title"><i class="bi bi-play-circle" aria-hidden="true"></i>Trailer</h2>
+                    <div class="ratio ratio-16x9 trailer">
+                        <iframe src="https://www.youtube-nocookie.com/embed/@movie.TrailerYouTubeId" title="@movie.Title trailer" loading="lazy"
+                                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    </div>
+                </div>
+            }
+
+            <div class="panel mt-4" id="reviews">
+                <h2 class="panel-title"><i class="bi bi-chat-square-heart" aria-hidden="true"></i>Ratings &amp; reviews</h2>
+                @if (form is not null)
+                {
+                    <form asp-controller="Reviews" asp-action="Save" method="post" class="review-form mb-2">
+                        <input type="hidden" name="MovieId" value="@movie.Id" />
+                        <label class="form-label d-block">@(form.IsExisting ? "Your rating" : "How was the movie?")</label>
+                        <div class="star-input" role="radiogroup" aria-label="Your rating">
+                            @for (var stars = 5; stars >= 1; stars--)
+                            {
+                                <input type="radio" id="star-@stars" name="Rating" value="@stars" checked="@(form.Rating == stars)" required />
+                                <label for="star-@stars" title="@stars @(stars == 1 ? "star" : "stars")">★</label>
+                            }
+                        </div>
+                        <textarea name="Comment" class="form-control mt-3" rows="3" maxlength="1000"
+                                  placeholder="Share what you liked (optional)">@form.Comment</textarea>
+                        <div class="d-flex align-items-center gap-3 mt-3">
+                            <button type="submit" class="btn btn-brand">@(form.IsExisting ? "Update review" : "Submit review")</button>
+                        </div>
+                    </form>
+                    @if (form.IsExisting)
+                    {
+                        <form asp-controller="Reviews" asp-action="Delete" asp-route-id="@form.ReviewId" method="post" data-confirm="Delete your review?">
+                            <button type="submit" class="btn btn-link text-danger p-0 small">Delete my review</button>
+                        </form>
+                    }
+                }
+                else
+                {
+                    <p class="text-2"><a asp-controller="Account" asp-action="Login" asp-route-returnUrl="/movies/@movie.Id#reviews">Sign in</a> to rate this movie.</p>
+                }
+
+                <div class="mt-3">
+                    @if (Model.Reviews.Count == 0)
+                    {
+                        <p class="text-3 mb-0">No reviews yet. Be the first to share your thoughts.</p>
+                    }
+                    @foreach (var review in Model.Reviews)
+                    {
+                        <article class="review-item">
+                            <span class="review-avatar" style="--avatar-hue: @Hue(review.UserName)" aria-hidden="true">@(review.UserName.Length > 0 ? review.UserName[0] : '?')</span>
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-wrap justify-content-between gap-2">
+                                    <strong>@review.UserName @(review.IsMine ? "(you)" : null)</strong>
+                                    <span class="review-stars" aria-label="@review.Rating out of 5 stars">@(new string('★', review.Rating))<span class="dim">@(new string('★', 5 - review.Rating))</span></span>
+                                </div>
+                                @if (!string.IsNullOrEmpty(review.Comment))
+                                {
+                                    <p class="mb-1 mt-1 text-2">@review.Comment</p>
+                                }
+                                <small class="text-3">@Formats.Date(review.UpdatedAt)</small>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="panel sticky-panel">
+                <h2 class="panel-title"><i class="bi bi-info-circle" aria-hidden="true"></i>Movie info</h2>
+                <ul class="info-list">
+                    <li><span>Language</span><strong>@movie.Language</strong></li>
+                    <li><span>Certificate</span><strong>@movie.Certificate</strong></li>
+                    <li><span>Runtime</span><strong>@Formats.Duration(movie.DurationMinutes)</strong></li>
+                    <li><span>Genres</span><strong>@movie.Genres</strong></li>
+                    <li><span>@(Model.IsComingSoon ? "Releasing" : "Released")</span><strong>@Formats.Date(movie.ReleaseDate)</strong></li>
+                </ul>
+                @if (Model.HasShowsInCity)
+                {
+                    <a class="btn btn-brand w-100 mt-3" asp-action="Showtimes" asp-route-id="@movie.Id">See showtimes</a>
+                }
+                @if (!string.IsNullOrEmpty(movie.ImageCredit))
+                {
+                    <p class="small text-3 mt-3 mb-0"><i class="bi bi-camera me-1" aria-hidden="true"></i>@movie.ImageCredit · <a asp-controller="Home" asp-action="Credits">credits</a></p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

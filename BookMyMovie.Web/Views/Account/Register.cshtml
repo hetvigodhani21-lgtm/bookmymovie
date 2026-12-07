@@ -1,0 +1,58 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Create account";
+}
+<div class="auth-shell">
+    <div class="auth-art">
+        @await Component.InvokeAsync("PosterCollage")
+        <div>
+            <span class="kicker"><i class="bi bi-ticket-perforated" aria-hidden="true"></i> Join in a minute</span>
+            <h2 class="mt-2">Every blockbuster. Every cinema. One account.</h2>
+            <p class="text-2 mb-0">Save your bookings, rate movies and get tickets by email.</p>
+        </div>
+    </div>
+    <div class="auth-panel">
+        <div class="auth-card">
+            <div class="panel">
+                <h1 class="h3 mb-1">Create your account</h1>
+                <p class="text-2 mb-4">It takes less than a minute.</p>
+                <form asp-action="Register" method="post" novalidate>
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+                    <div class="form-floating mb-3">
+                        <input asp-for="FullName" class="form-control" autocomplete="name" placeholder=" " autofocus />
+                        <label asp-for="FullName"></label>
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <input asp-for="Email" class="form-control" autocomplete="email" placeholder=" " />
+                        <label asp-for="Email"></label>
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <input asp-for="PhoneNumber" class="form-control" autocomplete="tel" placeholder=" " />
+                        <label asp-for="PhoneNumber"></label>
+                        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                    </div>
+                    <div class="form-floating mb-1">
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" placeholder=" " />
+                        <label asp-for="Password"></label>
+                    </div>
+                    <div class="form-text text-3 mb-3">At least 6 characters.</div>
+                    <span asp-validation-for="Password" class="text-danger small d-block mb-2"></span>
+                    <div class="form-floating mb-4">
+                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" placeholder=" " />
+                        <label asp-for="ConfirmPassword"></label>
+                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-brand btn-lg w-100">Create account</button>
+                </form>
+                <p class="mt-4 mb-0 text-center text-2">Already have an account? <a asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl">Sign in</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

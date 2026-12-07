@@ -1,0 +1,12 @@
+@model PosterViewModel
+@if (!string.IsNullOrEmpty(Model.PosterPath))
+{
+    <img class="poster @Model.CssClass" src="@Model.PosterPath" alt="@Model.Title poster" loading="@(Model.Eager ? "eager" : "lazy")" decoding="async" />
+}
+else
+{
+    var hue = Model.MovieId * 47 % 360;
+    <div class="poster poster-placeholder @Model.CssClass" style="--poster-hue: @hue" role="img" aria-label="@Model.Title poster">
+        <span>@Model.Title</span>
+    </div>
+}

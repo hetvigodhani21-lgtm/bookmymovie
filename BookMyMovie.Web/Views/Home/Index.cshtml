@@ -1,0 +1,169 @@
+@model HomeViewModel
+@{
+    ViewData["Title"] = Model.Search is null ? null : $"Search: {Model.Search}";
+    var cityName = Model.City?.Name ?? "your city";
+    var hasHero = Model.Featured.Count > 0;
+}
+
+@if (hasHero)
+{
+    <section class="hero" aria-label="Featured movies">
+        <h1 class="visually-hidden">Movies in @cityName</h1>
+        <div id="hero-carousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="7000" data-bs-pause="hover">
+            <div class="carousel-inner">
+                @for (var i = 0; i < Model.Featured.Count; i++)
+                {
+                    var movie = Model.Featured[i];
+                    var genres = string.Join(", ", movie.Genres.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                    <div class="carousel-item @(i == 0 ? "active" : null)">
+                        <div class="hero-slide">
+                            <img class="hero-media" src="@movie.BackdropPath" alt="" loading="@(i == 0 ? "eager" : "lazy")" fetchpriority="@(i == 0 ? "high" : null)" decoding="async" />
+                            <div class="hero-overlay"></div>
+                            <div class="container h-100">
+                                <div class="hero-content">
+                                    <span class="kicker">
+                                        @if (movie.IsComingSoon)
+                                        {
+                                            <i class="bi bi-calendar-event" aria-hidden="true"></i><span>Releasing @Formats.Date(movie.ReleaseDate)</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-broadcast" aria-hidden="true"></i><span>Now showing in @cityName</span>
+                                        }
+                                    </span>
+                                    <h2 class="hero-title">@movie.Title</h2>
+                                    <div class="hero-meta">
+                                        @if (movie.AverageRating is double rating)
+                                        {
+                                            <span><i class="bi bi-star-fill star" aria-hidden="true"></i> @rating.ToString("0.0")<span class="text-3">/5</span></span>
+                                            <span class="dot" aria-hidden="true"></span>
+                                        }
+                                        <span class="cert">@movie.Certificate</span>
+                                        <span>@movie.Language</span>
+                                        <span class="dot" aria-hidden="true"></span>
+                                        <span>@Formats.Duration(movie.DurationMinutes)</span>
+                                        <span class="dot" aria-hidden="true"></span>
+                                        <span>@genres</span>
+                                    </div>
+                                    <p class="hero-desc">@movie.Description</p>
+                                    <div class="hero-actions">
+                                        @if (movie.IsComingSoon)
+                                        {
+                                            <a class="btn btn-brand btn-lg" asp-controller="Movies" asp-action="Details" asp-route-id="@movie.Id"><i class="bi bi-bell me-1" aria-hidden="true"></i> View details</a>
+                                        }
+                                        else
+                                        {
+                                            <a class="btn btn-brand btn-lg" asp-controller="Movies" asp-action="Showtimes" asp-route-id="@movie.Id"><i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i> Book tickets</a>
+                                            <a class="btn btn-glass btn-lg" asp-controller="Movies" asp-action="Details" asp-route-id="@movie.Id"><i class="bi bi-info-circle me-1" aria-hidden="true"></i> Details</a>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+            @if (Model.Featured.Count > 1)
+            {
+                <div class="carousel-indicators">
+                    @for (var i = 0; i < Model.Featured.Count; i++)
+                    {
+                        <button type="button" data-bs-target="#hero-carousel" data-bs-slide-to="@i" class="@(i == 0 ? "active" : null)"
+                                aria-current="@(i == 0 ? "true" : null)" aria-label="Show @Model.Featured[i].Title"></button>
+                    }
+                </div>
+                <div class="hero-thumbs d-none d-lg-flex">
+                    @for (var i = 0; i < Model.Featured.Count; i++)
+                    {
+                        var movie = Model.Featured[i];
+                        <button type="button" class="hero-thumb @(i == 0 ? "active" : null)" data-hero-thumb data-bs-target="#hero-carousel" data-bs-slide-to="@i" aria-label="Show @movie.Title">
+                            <partial name="_Poster" model="new PosterViewModel(movie.Id, movie.Title, movie.PosterPath, null, true)" />
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}
+else
+{
+    <section class="container hero-plain">
+        <span class="kicker"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> @cityName</span>
+        <h1 class="display-6 fw-bold mt-2 mb-1">@(Model.Search is not null ? $"Results for “{Model.Search}”" : $"Movies in {cityName}")</h1>
+        <p class="text-2 mb-4">Pick a movie, choose your seats and get your e-ticket in under a minute.</p>
+    </section>
+}
+
+<section class="filter-bar @(hasHero ? null : "mt-0")" aria-label="Filters">
+    <div class="container">
+        <div class="inner">
+            <div class="chip-row">
+                <span class="chip-label">Language</span>
+                @foreach (var language in Model.Languages)
+                {
+                    var active = string.Equals(language, Model.Language, StringComparison.OrdinalIgnoreCase);
+                    <a class="chip @(active ? "active" : null)" asp-action="Index" aria-pressed="@(active ? "true" : "false")"
+                       asp-route-language="@(active ? null : language)" asp-route-genre="@Model.Genre" asp-route-q="@Model.Search">@language</a>
+                }
+                <span class="chip-divider" aria-hidden="true"></span>
+                <span class="chip-label">Genre</span>
+                @foreach (var genre in Model.Genres)
+                {
+                    var active = string.Equals(genre, Model.Genre, StringComparison.OrdinalIgnoreCase);
+                    <a class="chip @(active ? "active" : null)" asp-action="Index" aria-pressed="@(active ? "true" : "false")"
+                       asp-route-genre="@(active ? null : genre)" asp-route-language="@Model.Language" asp-route-q="@Model.Search">@genre</a>
+                }
+                @if (Model.HasFilters)
+                {
+                    <span class="chip-divider" aria-hidden="true"></span>
+                    <a class="chip" href="/"><i class="bi bi-x-lg" aria-hidden="true"></i> Clear</a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container">
+    <section class="section" aria-labelledby="now-showing">
+        <div class="section-head">
+            <div>
+                <h2 id="now-showing">Now showing</h2>
+                <p class="sub">@Model.NowShowing.Count @(Model.NowShowing.Count == 1 ? "movie" : "movies") playing in @cityName</p>
+            </div>
+        </div>
+        @if (Model.NowShowing.Count == 0)
+        {
+            <div class="empty-state">
+                <i class="bi bi-camera-reels" aria-hidden="true"></i>
+                @(Model.HasFilters ? "No movies in " + cityName + " match these filters." : "No shows are scheduled in " + cityName + " right now. Try another city.")
+            </div>
+        }
+        else
+        {
+            <div class="movie-grid">
+                @foreach (var movie in Model.NowShowing)
+                {
+                    <partial name="_MovieCard" model="movie" />
+                }
+            </div>
+        }
+    </section>
+
+    @if (Model.ComingSoon.Count > 0)
+    {
+        <section class="section" aria-labelledby="coming-soon">
+            <div class="section-head">
+                <div>
+                    <h2 id="coming-soon">Coming soon</h2>
+                    <p class="sub">Releasing in the next few weeks</p>
+                </div>
+            </div>
+            <div class="movie-grid">
+                @foreach (var movie in Model.ComingSoon)
+                {
+                    <partial name="_MovieCard" model="movie" />
+                }
+            </div>
+        </section>
+    }
+</div>

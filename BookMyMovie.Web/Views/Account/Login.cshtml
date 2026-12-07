@@ -1,0 +1,46 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+<div class="auth-shell">
+    <div class="auth-art">
+        @await Component.InvokeAsync("PosterCollage")
+        <div>
+            <span class="kicker"><i class="bi bi-stars" aria-hidden="true"></i> Movie night, sorted</span>
+            <h2 class="mt-2">Grab the best seats before anyone else.</h2>
+            <p class="text-2 mb-0">Live seat maps, instant e-tickets and easy refunds.</p>
+        </div>
+    </div>
+    <div class="auth-panel">
+        <div class="auth-card">
+            <div class="panel">
+                <h1 class="h3 mb-1">Welcome back</h1>
+                <p class="text-2 mb-4">Sign in to book tickets and see your bookings.</p>
+                <form asp-action="Login" method="post" novalidate>
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+                    <div class="form-floating mb-3">
+                        <input asp-for="Email" class="form-control" autocomplete="username" placeholder=" " autofocus />
+                        <label asp-for="Email"></label>
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <input asp-for="Password" class="form-control" autocomplete="current-password" placeholder=" " />
+                        <label asp-for="Password"></label>
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+                    <div class="form-check mb-4">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label"></label>
+                    </div>
+                    <button type="submit" class="btn btn-brand btn-lg w-100">Sign in</button>
+                </form>
+                <p class="mt-4 mb-0 text-center text-2">New to BookMyMovie? <a asp-action="Register" asp-route-returnUrl="@Model.ReturnUrl">Create an account</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

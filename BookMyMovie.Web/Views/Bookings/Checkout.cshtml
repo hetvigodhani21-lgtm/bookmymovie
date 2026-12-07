@@ -1,0 +1,171 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = $"Checkout — {Model.MovieTitle}";
+    var isFake = Model.Provider == "Fake";
+}
+@Html.AntiForgeryToken()
+<div class="container py-4 py-lg-5">
+    <ol class="steps" aria-label="Booking steps">
+        <li class="done"><span class="num"><i class="bi bi-check-lg" aria-hidden="true"></i></span>Seats</li>
+        <li class="sep" aria-hidden="true"></li>
+        <li class="current"><span class="num">2</span>Pay</li>
+        <li class="sep" aria-hidden="true"></li>
+        <li><span class="num">3</span>E-ticket</li>
+    </ol>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="booking-banner @(Model.BackdropPath is null ? "no-image" : null)">
+                @if (Model.BackdropPath is not null)
+                {
+                    <img src="@Model.BackdropPath" alt="" />
+                }
+                <div class="content d-flex gap-3 align-items-end">
+                    <div class="ticket-poster d-none d-sm-block"><partial name="_Poster" model="new PosterViewModel(Model.MovieId, Model.MovieTitle, Model.PosterPath, null, true)" /></div>
+                    <div class="flex-grow-1">
+                        <h1 class="h3 mb-1">@Model.MovieTitle</h1>
+                        <div class="meta">@Model.Certificate · @Model.Language</div>
+                        <div class="meta mt-1"><i class="bi bi-buildings me-1" aria-hidden="true"></i>@Model.TheatreName · @Model.ScreenName</div>
+                        <div class="meta"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>@Formats.DateAndTime(Model.StartTime)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel mt-4">
+                <div class="d-flex justify-content-between align-items-center gap-3">
+                    <div>
+                        <div class="small-caps mb-2">@Model.SeatLabels.Count @(Model.SeatLabels.Count == 1 ? "seat" : "seats")</div>
+                        <div class="seat-chips">
+                            @foreach (var seat in Model.SeatLabels)
+                            {
+                                <span>@seat</span>
+                            }
+                        </div>
+                    </div>
+                    @if (Model.IsHoldActive)
+                    {
+                        <form asp-action="Release" asp-route-reference="@Model.Reference" method="post">
+                            <button type="submit" class="btn btn-ghost btn-sm"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Change seats</button>
+                        </form>
+                    }
+                </div>
+                <p class="small text-3 mt-3 mb-0"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@Model.TheatreAddress</p>
+            </div>
+
+            @if (Model.IsHoldActive)
+            {
+                <div class="panel mt-4">
+                    <h2 class="panel-title"><i class="bi bi-tag" aria-hidden="true"></i>Offers &amp; coupons</h2>
+                    @if (Model.CouponCode is not null)
+                    {
+                        <div class="coupon-applied">
+                            <div><i class="bi bi-patch-check-fill me-1" aria-hidden="true"></i><strong>@Model.CouponCode</strong> applied <span class="small">— @Model.CouponDescription</span></div>
+                            <form asp-action="RemoveCoupon" asp-route-reference="@Model.Reference" method="post">
+                                <button type="submit" class="btn btn-sm btn-ghost">Remove</button>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="ApplyCoupon" asp-route-reference="@Model.Reference" method="post" class="d-flex gap-2">
+                            <input type="text" name="code" class="form-control text-uppercase" placeholder="Enter coupon code" maxlength="20" required aria-label="Coupon code" />
+                            <button type="submit" class="btn btn-outline-brand px-4">Apply</button>
+                        </form>
+                        @if (Model.Offers.Count > 0)
+                        {
+                            <div class="offer-tiles">
+                                @foreach (var offer in Model.Offers)
+                                {
+                                    <form class="offer-tile" asp-action="ApplyCoupon" asp-route-reference="@Model.Reference" method="post">
+                                        <input type="hidden" name="code" value="@offer.Code" />
+                                        <div>
+                                            <code>@offer.Code</code>
+                                            <p>@offer.Description</p>
+                                        </div>
+                                        <button type="submit" class="btn btn-sm btn-outline-brand">Apply</button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-5">
+            <div class="panel sticky-panel">
+                <h2 class="panel-title"><i class="bi bi-receipt" aria-hidden="true"></i>Booking summary</h2>
+                @foreach (var line in Model.PriceLines)
+                {
+                    <div class="summary-line"><span>@line.Category × @line.Count</span><span>@Formats.Inr(line.Total)</span></div>
+                }
+                @if (Model.DiscountAmount > 0)
+                {
+                    <div class="summary-line discount"><span>Discount (@Model.CouponCode)</span><span>− @Formats.Inr(Model.DiscountAmount)</span></div>
+                }
+                <div class="summary-line"><span>Convenience fee</span><span>@Formats.Inr(Model.ConvenienceFee)</span></div>
+                <div class="summary-line total"><span>Amount payable</span><span>@Formats.Inr(Model.TotalAmount)</span></div>
+
+                @if (Model.IsHoldActive)
+                {
+                    <div id="checkout" class="mt-3"
+                         data-provider="@Model.Provider"
+                         data-remaining-seconds="@Model.RemainingSeconds"
+                         data-order-url="@Url.Action("CreateOrder", "Bookings", new { reference = Model.Reference })"
+                         data-verify-url="@Url.Action("Verify", "Payments")"
+                         data-failed-url="@Url.Action("Failed", "Payments")"
+                         data-fake-url="@Url.Action("Fake", "Payments")">
+                        <div class="hold-pill"><i class="bi bi-stopwatch" aria-hidden="true"></i>Seats held for <strong id="hold-timer">@(Model.RemainingSeconds / 60):@((Model.RemainingSeconds % 60).ToString("00"))</strong></div>
+                        @if (!Model.GatewayConfigured)
+                        {
+                            <div class="alert alert-warning small"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Online payment isn't configured. Set <code>Razorpay:KeyId</code> and <code>Razorpay:KeySecret</code> to accept payments.</span></div>
+                        }
+                        @if (Model.LastPaymentError is not null)
+                        {
+                            <div class="alert alert-light small"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Last attempt: @Model.LastPaymentError</span></div>
+                        }
+                        <div id="payment-message" class="alert" role="status" hidden></div>
+                        <button type="button" id="pay-button" class="btn btn-brand btn-lg w-100" disabled="@(!Model.GatewayConfigured)">
+                            <i class="bi bi-lock-fill me-1" aria-hidden="true"></i> Pay @Formats.Inr(Model.TotalAmount)
+                        </button>
+                        @if (isFake)
+                        {
+                            <div id="fake-panel" class="fake-panel mt-3" hidden>
+                                <p class="small mb-2"><strong>Development payment simulator</strong> — Razorpay is replaced by a fake gateway (<code>Payments:Provider=Fake</code>).</p>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-success flex-fill" data-fake-outcome="success">Simulate success</button>
+                                    <button type="button" class="btn btn-outline-danger flex-fill" data-fake-outcome="failure">Simulate failure</button>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="secure-note"><i class="bi bi-shield-lock" aria-hidden="true"></i>Secured by Razorpay (test mode). Card 4100 2800 0000 1007 or UPI <code>success@@razorpay</code>.</p>
+                        }
+                        <div id="expired-actions" class="mt-3" hidden>
+                            <a class="btn btn-outline-brand w-100" asp-controller="Shows" asp-action="Seats" asp-route-id="@Model.ShowId">Select seats again</a>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning mt-3 mb-3"><i class="bi bi-hourglass-bottom" aria-hidden="true"></i>
+                        <span>@(Model.Status == BookingStatus.PendingPayment ? "Your seat hold has expired." : "This booking is no longer awaiting payment.")</span>
+                    </div>
+                    <a class="btn btn-outline-brand w-100" asp-controller="Shows" asp-action="Seats" asp-route-id="@Model.ShowId">Select seats again</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @if (Model.IsHoldActive)
+    {
+        @if (!isFake)
+        {
+            <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+        }
+        <script src="~/js/checkout.js" asp-append-version="true"></script>
+    }
+}

@@ -1,0 +1,45 @@
+@model IReadOnlyList<CouponRow>
+@inject IAppClock Clock
+@{
+    ViewData["Title"] = "Coupons";
+    var now = Clock.Now;
+}
+<div class="admin-page-head">
+    <h1>Coupons</h1>
+    <a class="btn btn-brand" asp-action="Create">Create coupon</a>
+</div>
+<div class="admin-card">
+    <table class="table admin-table mb-0 align-middle">
+        <thead><tr><th>Code</th><th>Discount</th><th>Valid</th><th class="text-end">Used</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var coupon in Model)
+            {
+                var discount = coupon.Type == DiscountType.Percentage
+                    ? $"{coupon.Value:0.##}%" + (coupon.MaxDiscount is decimal max ? $" up to {Formats.Inr(max)}" : "")
+                    : Formats.Inr(coupon.Value);
+                var (label, css) = !coupon.IsActive ? ("Inactive", "text-bg-secondary")
+                    : now > coupon.ValidTo ? ("Expired", "text-bg-warning")
+                    : now < coupon.ValidFrom ? ("Scheduled", "text-bg-info")
+                    : coupon.UsageLimit is int limit && coupon.TimesUsed >= limit ? ("Used up", "text-bg-warning")
+                    : ("Live", "text-bg-success");
+                <tr>
+                    <td><code class="fs-6">@coupon.Code</code><div class="small text-muted">@coupon.Description</div></td>
+                    <td>@discount<div class="small text-muted">@(coupon.MinOrder > 0 ? $"min {Formats.Inr(coupon.MinOrder)}" : "no minimum") · @coupon.PerUserLimit per customer</div></td>
+                    <td class="text-nowrap small">@Formats.ShortDate(coupon.ValidFrom) – @Formats.Date(coupon.ValidTo)</td>
+                    <td class="text-end">@coupon.TimesUsed@(coupon.UsageLimit is int total ? $" / {total}" : "")</td>
+                    <td><span class="badge @css">@label</span></td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@coupon.Id">Edit</a>
+                        <form asp-action="Delete" asp-route-id="@coupon.Id" method="post" class="d-inline" data-confirm="Delete coupon @coupon.Code?">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">No coupons yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

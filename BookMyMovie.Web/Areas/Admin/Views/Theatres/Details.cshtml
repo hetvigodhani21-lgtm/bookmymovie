@@ -1,0 +1,49 @@
+@model TheatreDetailsViewModel
+@{
+    var theatre = Model.Theatre;
+    ViewData["Title"] = theatre.Name;
+}
+<div class="admin-page-head">
+    <div>
+        <h1>@theatre.Name</h1>
+        <p class="text-muted mb-0">@theatre.Address · @theatre.City.Name
+            <span class="badge ms-1 @(theatre.IsActive ? "text-bg-success" : "text-bg-secondary")">@(theatre.IsActive ? "Active" : "Inactive")</span>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@theatre.Id">Edit theatre</a>
+        <a class="btn btn-brand" asp-controller="Screens" asp-action="Create" asp-route-theatreId="@theatre.Id">Add screen</a>
+    </div>
+</div>
+
+<div class="admin-card">
+    <table class="table admin-table mb-0">
+        <thead><tr><th>Screen</th><th>Layout</th><th class="text-end">Seats</th><th class="text-end">Upcoming shows</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var screen in Model.Screens)
+            {
+                <tr>
+                    <td class="fw-semibold"><a asp-controller="Screens" asp-action="Details" asp-route-id="@screen.Id">@screen.Name</a></td>
+                    <td>@screen.Rows rows × @screen.SeatsPerRow seats</td>
+                    <td class="text-end">@screen.SeatCount</td>
+                    <td class="text-end">@screen.UpcomingShows</td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Shows" asp-action="Create" asp-route-screenId="@screen.Id">Schedule show</a>
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Screens" asp-action="Edit" asp-route-id="@screen.Id">Edit</a>
+                    </td>
+                </tr>
+            }
+            @if (Model.Screens.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-muted py-4">No screens yet. Add one to start scheduling shows.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.Screens.Count == 0)
+{
+    <form asp-action="Delete" asp-route-id="@theatre.Id" method="post" class="mt-3" data-confirm="Delete @theatre.Name?">
+        <button type="submit" class="btn btn-outline-danger btn-sm">Delete theatre</button>
+    </form>
+}

@@ -1,0 +1,33 @@
+@model IReadOnlyList<BookingRow>
+@if (Model.Count == 0)
+{
+    <p class="text-muted small mb-0">No bookings found.</p>
+}
+else
+{
+    <table class="table admin-table mb-0 align-middle">
+        <thead><tr><th>Booking</th><th>Customer</th><th>Movie &amp; show</th><th class="text-end">Seats</th><th class="text-end">Total</th><th>Status</th></tr></thead>
+        <tbody>
+            @foreach (var booking in Model)
+            {
+                <tr>
+                    <td>
+                        <a class="font-monospace fw-semibold" asp-area="Admin" asp-controller="Bookings" asp-action="Details" asp-route-id="@booking.Reference">@booking.Reference</a>
+                        <div class="small text-muted">@Formats.DateAndTime(booking.CreatedAt)</div>
+                    </td>
+                    <td>@booking.Customer<div class="small text-muted">@booking.Email</div></td>
+                    <td>@booking.Movie<div class="small text-muted">@booking.Theatre · @Formats.DateAndTime(booking.ShowTime)</div></td>
+                    <td class="text-end">@booking.Seats</td>
+                    <td class="text-end">@Formats.Inr(booking.Total)</td>
+                    <td>
+                        <span class="status-pill status-@booking.Status.ToString().ToLowerInvariant()">@booking.Status</span>
+                        @if (booking.HasRefundIssue)
+                        {
+                            <div class="small mt-1"><span class="status-icon status-warning" aria-hidden="true">!</span> refund in progress</div>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

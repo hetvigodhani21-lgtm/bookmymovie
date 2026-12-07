@@ -1,0 +1,119 @@
+@model MovieFormModel
+@{
+    var editing = Model.Id is not null;
+    ViewData["Title"] = editing ? $"Edit {Model.Title}" : "Add movie";
+}
+<div class="admin-page-head">
+    <h1>@ViewData["Title"]</h1>
+    <a class="btn btn-link" asp-action="Index">Back to movies</a>
+</div>
+<div class="admin-card admin-form">
+    <form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="Title" class="form-label"></label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Language" class="form-label"></label>
+                        <input asp-for="Language" class="form-control" list="languages" />
+                        <datalist id="languages">
+                            <option value="Hindi"></option><option value="English"></option><option value="Tamil"></option>
+                            <option value="Telugu"></option><option value="Malayalam"></option><option value="Kannada"></option>
+                            <option value="Marathi"></option><option value="Bengali"></option>
+                        </datalist>
+                        <span asp-validation-for="Language" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-8">
+                        <label asp-for="Genres" class="form-label"></label>
+                        <input asp-for="Genres" class="form-control" placeholder="Action, Drama" />
+                        <span asp-validation-for="Genres" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="DurationMinutes" class="form-label"></label>
+                        <input asp-for="DurationMinutes" class="form-control" type="number" min="30" max="300" />
+                        <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Certificate" class="form-label"></label>
+                        <select asp-for="Certificate" class="form-select">
+                            <option value="U">U — Universal</option>
+                            <option value="UA7+">UA 7+ — Parental guidance under 7</option>
+                            <option value="UA13+">UA 13+ — Parental guidance under 13</option>
+                            <option value="UA16+">UA 16+ — Parental guidance under 16</option>
+                            <option value="A">A — Adults only</option>
+                            <option value="UA">UA — Parental guidance (older certificate)</option>
+                        </select>
+                        <span asp-validation-for="Certificate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="ReleaseDate" class="form-label"></label>
+                        <input asp-for="ReleaseDate" class="form-control" />
+                        <span asp-validation-for="ReleaseDate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="TrailerUrl" class="form-label"></label>
+                        <input asp-for="TrailerUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=…" />
+                        <span asp-validation-for="TrailerUrl" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Backdrop" class="form-label"></label>
+                        @if (Model.CurrentBackdropPath is not null)
+                        {
+                            <img src="@Model.CurrentBackdropPath" alt="Current backdrop" class="d-block w-100 rounded-3 mb-2" style="max-height: 180px; object-fit: cover;" />
+                        }
+                        <input asp-for="Backdrop" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" />
+                        <span asp-validation-for="Backdrop" class="text-danger small"></span>
+                        @if (Model.CurrentBackdropPath is not null)
+                        {
+                            <div class="form-check mt-2">
+                                <input asp-for="RemoveBackdrop" class="form-check-input" />
+                                <label asp-for="RemoveBackdrop" class="form-check-label"></label>
+                            </div>
+                        }
+                        <div class="form-text">Shown behind the movie's page and in the home page carousel. 1920×1080 works best.</div>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="ImageCredit" class="form-label"></label>
+                        <input asp-for="ImageCredit" class="form-control" placeholder="e.g. Photo by Jane Doe on Pexels" />
+                        <span asp-validation-for="ImageCredit" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 form-check ms-1">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label"></label>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <label asp-for="Poster" class="form-label"></label>
+                <div class="poster-preview mb-2">
+                    <partial name="_Poster" model='new PosterViewModel(Model.Id ?? 0, string.IsNullOrEmpty(Model.Title) ? "New movie" : Model.Title, Model.CurrentPosterPath)' />
+                </div>
+                <input asp-for="Poster" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" />
+                <span asp-validation-for="Poster" class="text-danger small"></span>
+                @if (Model.CurrentPosterPath is not null)
+                {
+                    <div class="form-check mt-2">
+                        <input asp-for="RemovePoster" class="form-check-input" />
+                        <label asp-for="RemovePoster" class="form-check-label"></label>
+                    </div>
+                }
+                <p class="small text-muted mt-2">Without a poster, a coloured placeholder with the title is shown.</p>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-brand mt-4">@(editing ? "Save changes" : "Add movie")</button>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

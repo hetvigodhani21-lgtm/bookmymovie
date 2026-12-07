@@ -1,0 +1,16 @@
+@model IReadOnlyList<PosterViewModel>
+@{
+    // Three staggered columns of posters; repeat the set so the wall is always full.
+    var tiles = Model.Count == 0 ? Model : Enumerable.Range(0, 12).Select(i => Model[i % Model.Count]).ToList();
+}
+<div class="auth-collage" aria-hidden="true">
+    @for (var column = 0; column < 3; column++)
+    {
+        <div class="col-stack">
+            @foreach (var poster in tiles.Where((_, index) => index % 3 == column))
+            {
+                <div class="tile"><partial name="_Poster" model="poster" /></div>
+            }
+        </div>
+    }
+</div>

@@ -1,0 +1,77 @@
+@model CouponFormModel
+@{
+    var editing = Model.Id is not null;
+    ViewData["Title"] = editing ? $"Edit {Model.Code}" : "Create coupon";
+}
+<div class="admin-page-head">
+    <h1>@ViewData["Title"]</h1>
+    <a class="btn btn-link" asp-action="Index">Back to coupons</a>
+</div>
+<div class="admin-card admin-form">
+    <form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="Code" class="form-label"></label>
+                <input asp-for="Code" class="form-control text-uppercase" />
+                <span asp-validation-for="Code" class="text-danger small"></span>
+            </div>
+            <div class="col-md-8">
+                <label asp-for="Description" class="form-label"></label>
+                <input asp-for="Description" class="form-control" placeholder="Shown to customers at checkout" />
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="DiscountType" class="form-label"></label>
+                <select asp-for="DiscountType" class="form-select" asp-items="Html.GetEnumSelectList<DiscountType>()"></select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="DiscountValue" class="form-label"></label>
+                <input asp-for="DiscountValue" class="form-control" type="number" min="0.01" step="0.01" />
+                <span asp-validation-for="DiscountValue" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="MaxDiscountAmount" class="form-label"></label>
+                <input asp-for="MaxDiscountAmount" class="form-control" type="number" min="0.01" step="0.01" />
+                <span asp-validation-for="MaxDiscountAmount" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="MinOrderAmount" class="form-label"></label>
+                <input asp-for="MinOrderAmount" class="form-control" type="number" min="0" step="0.01" />
+                <span asp-validation-for="MinOrderAmount" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="ValidFrom" class="form-label"></label>
+                <input asp-for="ValidFrom" class="form-control" />
+                <span asp-validation-for="ValidFrom" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="ValidTo" class="form-label"></label>
+                <input asp-for="ValidTo" class="form-control" />
+                <span asp-validation-for="ValidTo" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="UsageLimit" class="form-label"></label>
+                <input asp-for="UsageLimit" class="form-control" type="number" min="1" />
+                <span asp-validation-for="UsageLimit" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="PerUserLimit" class="form-label"></label>
+                <input asp-for="PerUserLimit" class="form-control" type="number" min="1" max="100" />
+                <span asp-validation-for="PerUserLimit" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label"></label>
+                </div>
+            </div>
+        </div>
+        <p class="small text-muted mt-3 mb-0">Discounts apply to the ticket subtotal only; the convenience fee is always charged.</p>
+        <button type="submit" class="btn btn-brand mt-4">@(editing ? "Save changes" : "Create coupon")</button>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

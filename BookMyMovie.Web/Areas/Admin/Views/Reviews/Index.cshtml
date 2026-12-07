@@ -1,0 +1,40 @@
+@model ReviewListViewModel
+@{
+    ViewData["Title"] = "Reviews";
+}
+<div class="admin-page-head">
+    <h1>Reviews</h1>
+</div>
+<form method="get" class="admin-filters">
+    <select name="movieId" class="form-select" asp-items="Model.Movies" onchange="this.form.submit()" aria-label="Filter by movie">
+        <option value="">All movies</option>
+    </select>
+    <noscript><button class="btn btn-outline-secondary">Filter</button></noscript>
+</form>
+<div class="admin-card">
+    <table class="table admin-table mb-0 align-middle">
+        <thead><tr><th>Movie</th><th>Customer</th><th>Rating</th><th>Review</th><th>Updated</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var review in Model.Reviews.Items)
+            {
+                <tr>
+                    <td class="fw-semibold">@review.Movie</td>
+                    <td>@review.Customer<div class="small text-muted">@review.Email</div></td>
+                    <td class="text-nowrap"><span class="review-stars" aria-label="@review.Rating out of 5">@(new string('★', review.Rating))<span class="dim">@(new string('★', 5 - review.Rating))</span></span></td>
+                    <td class="small review-comment">@(review.Comment ?? "—")</td>
+                    <td class="small text-nowrap">@Formats.Date(review.UpdatedAt)</td>
+                    <td class="text-end">
+                        <form asp-action="Delete" asp-route-id="@review.Id" asp-route-movieId="@Model.MovieId" method="post" data-confirm="Remove this review?">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Reviews.Items.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">No reviews yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model='PagerViewModel.For(Model.Reviews, "Index", new { movieId = Model.MovieId })' />

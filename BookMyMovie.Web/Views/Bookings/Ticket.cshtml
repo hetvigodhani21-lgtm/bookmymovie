@@ -1,0 +1,143 @@
+@model TicketViewModel
+@{
+    ViewData["Title"] = $"Booking {Model.Reference}";
+    var refunds = Model.Payments.Where(p => p.RefundStatus != RefundStatus.None).ToList();
+    var confirmed = Model.Status == BookingStatus.Confirmed;
+}
+<div class="container py-4 py-lg-5">
+    @if (confirmed && Model.CheckedInAt is null)
+    {
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <span class="success-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+            <div>
+                <h1 class="h3 mb-1">You're all set!</h1>
+                <p class="text-2 mb-0">Booking confirmed — show this QR code at the cinema entrance.</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        @switch (Model.Status)
+        {
+            case BookingStatus.Confirmed:
+                <div class="status-banner info"><i class="bi bi-door-open" aria-hidden="true"></i>Admitted at @Formats.DateAndTime(Model.CheckedInAt!.Value). Enjoy the show!</div>
+                break;
+            case BookingStatus.Cancelled:
+                <div class="status-banner danger"><i class="bi bi-x-octagon" aria-hidden="true"></i>This booking was cancelled@(Model.CancelledAt is { } cancelled ? $" on {Formats.DateAndTime(cancelled)}" : null). @Model.CancellationReason</div>
+                break;
+            default:
+                <div class="status-banner muted"><i class="bi bi-hourglass-bottom" aria-hidden="true"></i>This booking was not completed. @Model.CancellationReason</div>
+                break;
+        }
+    }
+
+    <div class="ticket">
+        <div class="ticket-main">
+            <div class="ticket-banner">
+                @if (Model.BackdropPath is not null)
+                {
+                    <img src="@Model.BackdropPath" alt="" />
+                }
+                <div class="ticket-poster d-none d-sm-block"><partial name="_Poster" model="new PosterViewModel(Model.MovieId, Model.MovieTitle, Model.PosterPath, null, true)" /></div>
+                <div>
+                    <h1>@Model.MovieTitle</h1>
+                    <div class="meta">@Model.Certificate · @Model.Language · @Formats.Duration(Model.DurationMinutes)</div>
+                </div>
+            </div>
+            <div class="ticket-facts">
+                <div><span>Date &amp; time</span><strong>@Formats.DateAndTime(Model.StartTime)</strong></div>
+                <div><span>Cinema</span><strong>@Model.TheatreName</strong></div>
+                <div><span>Screen</span><strong>@Model.ScreenName</strong></div>
+                <div><span>@(Model.SeatLabels.Count == 1 ? "Seat" : $"{Model.SeatLabels.Count} seats")</span><strong>@string.Join(", ", Model.SeatLabels)</strong></div>
+                <div><span>Booking ID</span><strong class="font-monospace">@Model.Reference</strong></div>
+                <div><span>Address</span><strong class="fw-semibold small">@Model.TheatreAddress</strong></div>
+            </div>
+        </div>
+        <div class="ticket-stub">
+            @if (Model.QrCodeDataUri is not null)
+            {
+                <img src="@Model.QrCodeDataUri" alt="Ticket QR code for booking @Model.Reference" class="ticket-qr" />
+                <small class="text-3">Scan at entry</small>
+            }
+            else
+            {
+                <div class="ticket-void">@(Model.Status == BookingStatus.Cancelled ? "CANCELLED" : "NOT VALID")</div>
+            }
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-md-6">
+            <div class="panel h-100">
+                <h2 class="panel-title"><i class="bi bi-receipt" aria-hidden="true"></i>Payment</h2>
+                @foreach (var line in Model.PriceLines)
+                {
+                    <div class="summary-line"><span>@line.Category × @line.Count</span><span>@Formats.Inr(line.Total)</span></div>
+                }
+                @if (Model.DiscountAmount > 0)
+                {
+                    <div class="summary-line discount"><span>Discount (@Model.CouponCode)</span><span>− @Formats.Inr(Model.DiscountAmount)</span></div>
+                }
+                <div class="summary-line"><span>Convenience fee</span><span>@Formats.Inr(Model.ConvenienceFee)</span></div>
+                <div class="summary-line total"><span>@(Model.Status is BookingStatus.Confirmed or BookingStatus.Cancelled ? "Amount paid" : "Total")</span><span>@Formats.Inr(Model.TotalAmount)</span></div>
+                @foreach (var refund in refunds)
+                {
+                    <div class="summary-line refund">
+                        <span><i class="bi bi-arrow-return-left me-1" aria-hidden="true"></i>Refund @(refund.RefundStatus switch { RefundStatus.Processed => "initiated", RefundStatus.Failed => "retrying", _ => "pending" })</span>
+                        <span>@Formats.Inr(refund.RefundAmount)</span>
+                    </div>
+                }
+                @if (refunds.Count > 0)
+                {
+                    <p class="small text-3 mt-2 mb-0">Refunds reach your original payment method in 5–7 working days.</p>
+                }
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="panel h-100">
+                <h2 class="panel-title"><i class="bi bi-person" aria-hidden="true"></i>Booked by</h2>
+                <p class="mb-1 fw-semibold">@Model.CustomerName</p>
+                <p class="text-3 small mb-3">@Model.CustomerEmail</p>
+                <div class="d-flex flex-wrap gap-2 no-print">
+                    @if (confirmed)
+                    {
+                        <button type="button" class="btn btn-ghost" data-print><i class="bi bi-printer me-1" aria-hidden="true"></i>Print ticket</button>
+                    }
+                    @if (Model.CanCancel)
+                    {
+                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancel-modal"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel booking</button>
+                    }
+                    <a class="btn btn-link" asp-action="Index">All my bookings</a>
+                </div>
+                @if (confirmed && !Model.CanCancel && Model.CheckedInAt is null && !Model.ShowCancelled)
+                {
+                    <p class="small text-3 mt-3 mb-0">Bookings can be cancelled up to @Model.CancellationCutoffHours hours before the show.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.CanCancel)
+{
+    <div class="modal fade" id="cancel-modal" tabindex="-1" aria-labelledby="cancel-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="cancel-title">Cancel this booking?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-2">Your seats (@string.Join(", ", Model.SeatLabels)) will be released for other movie-goers.</p>
+                    <p class="mb-0">You'll get back <strong>@Formats.Inr(Model.CancellationRefund)</strong>. The convenience fee of @Formats.Inr(Model.ConvenienceFee) is non-refundable.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Keep booking</button>
+                    <form asp-action="Cancel" asp-route-reference="@Model.Reference" method="post">
+                        <button type="submit" class="btn btn-danger">Yes, cancel</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}

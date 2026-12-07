@@ -1,0 +1,66 @@
+@model ShowFormModel
+@{
+    var editing = Model.Id is not null;
+    ViewData["Title"] = editing ? "Edit show" : "Schedule show";
+}
+<div class="admin-page-head">
+    <h1>@ViewData["Title"]</h1>
+    <a class="btn btn-link" asp-action="Index">Back to shows</a>
+</div>
+<div class="admin-card admin-form">
+    <form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="MovieId" class="form-label"></label>
+                <select asp-for="MovieId" asp-items="Model.Movies" class="form-select"><option value="">Choose a movie</option></select>
+                <span asp-validation-for="MovieId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="ScreenId" class="form-label"></label>
+                <select asp-for="ScreenId" asp-items="Model.Screens" class="form-select"><option value="">Choose a screen</option></select>
+                <span asp-validation-for="ScreenId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Date" class="form-label"></label>
+                <input asp-for="Date" class="form-control" />
+                <span asp-validation-for="Date" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="StartTime" class="form-label"></label>
+                <input asp-for="StartTime" class="form-control" type="time" step="300" />
+                <span asp-validation-for="StartTime" class="text-danger small"></span>
+            </div>
+            @if (!editing)
+            {
+                <div class="col-md-4">
+                    <label asp-for="RepeatDays" class="form-label"></label>
+                    <input asp-for="RepeatDays" class="form-control" type="number" min="1" max="14" />
+                    <div class="form-text">1 = just this date. Days that clash with another show are skipped.</div>
+                    <span asp-validation-for="RepeatDays" class="text-danger small"></span>
+                </div>
+            }
+            <div class="col-md-4">
+                <label asp-for="RegularPrice" class="form-label"></label>
+                <input asp-for="RegularPrice" class="form-control" type="number" min="1" step="1" />
+                <span asp-validation-for="RegularPrice" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="PremiumPrice" class="form-label"></label>
+                <input asp-for="PremiumPrice" class="form-control" type="number" min="1" step="1" />
+                <span asp-validation-for="PremiumPrice" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="ReclinerPrice" class="form-label"></label>
+                <input asp-for="ReclinerPrice" class="form-control" type="number" min="1" step="1" />
+                <span asp-validation-for="ReclinerPrice" class="text-danger small"></span>
+            </div>
+        </div>
+        <p class="small text-muted mt-3 mb-0">The show's end time is the movie's runtime plus a @ShowScheduling.CleaningBufferMinutes-minute cleaning break; overlapping shows on the same screen are rejected.</p>
+        <button type="submit" class="btn btn-brand mt-4">@(editing ? "Save changes" : "Schedule")</button>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

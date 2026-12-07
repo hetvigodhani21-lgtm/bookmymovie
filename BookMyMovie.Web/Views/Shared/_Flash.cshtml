@@ -1,0 +1,25 @@
+@{
+    var success = TempData[Flash.Success] as string;
+    var error = TempData[Flash.Error] as string;
+}
+@if (success is not null || error is not null)
+{
+    <div class="container flash-container">
+        @if (success is not null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="status">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                <span>@success</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+        @if (error is not null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <span>@error</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,44 @@
+@model PagedResult<MovieRow>
+@{
+    ViewData["Title"] = "Movies";
+    string? query = ViewBag.Query;
+}
+<div class="admin-page-head">
+    <h1>Movies</h1>
+    <a class="btn btn-brand" asp-action="Create">Add movie</a>
+</div>
+<form method="get" class="admin-filters">
+    <input type="search" name="q" value="@query" class="form-control" placeholder="Search by title" aria-label="Search movies" />
+    <button type="submit" class="btn btn-outline-secondary">Search</button>
+</form>
+<div class="admin-card">
+    <table class="table admin-table mb-0 align-middle">
+        <thead><tr><th style="width:56px"></th><th>Title</th><th>Language</th><th>Release</th><th class="text-end">Rating</th><th class="text-end">Upcoming shows</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var movie in Model.Items)
+            {
+                <tr>
+                    <td><partial name="_Poster" model='new PosterViewModel(movie.Id, movie.Title, movie.PosterPath, "admin-thumb")' /></td>
+                    <td class="fw-semibold">@movie.Title <span class="badge text-bg-light border ms-1">@movie.Certificate</span></td>
+                    <td>@movie.Language</td>
+                    <td class="text-nowrap">@Formats.Date(movie.ReleaseDate)</td>
+                    <td class="text-end">@(movie.Rating is double rating ? rating.ToString("0.0") : "—")</td>
+                    <td class="text-end">@movie.UpcomingShows</td>
+                    <td><span class="badge @(movie.IsActive ? "text-bg-success" : "text-bg-secondary")">@(movie.IsActive ? "Active" : "Hidden")</span></td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Shows" asp-action="Create" asp-route-movieId="@movie.Id">Schedule</a>
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@movie.Id">Edit</a>
+                        <form asp-action="Delete" asp-route-id="@movie.Id" method="post" class="d-inline" data-confirm="Delete @movie.Title and its reviews?">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="8" class="text-center text-muted py-4">No movies found.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model='PagerViewModel.For(Model, "Index", new { q = query })' />

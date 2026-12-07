@@ -1,0 +1,42 @@
+@model PagedResult<TheatreRow>
+@{
+    ViewData["Title"] = "Theatres";
+    var cities = (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Cities;
+    int? cityId = ViewBag.CityId;
+}
+<div class="admin-page-head">
+    <h1>Theatres</h1>
+    <a class="btn btn-brand" asp-action="Create" asp-route-cityId="@cityId">Add theatre</a>
+</div>
+<form method="get" class="admin-filters">
+    <select name="cityId" class="form-select" asp-items="cities" onchange="this.form.submit()" aria-label="Filter by city">
+        <option value="">All cities</option>
+    </select>
+    <noscript><button class="btn btn-outline-secondary">Filter</button></noscript>
+</form>
+<div class="admin-card">
+    <table class="table admin-table mb-0">
+        <thead><tr><th>Theatre</th><th>City</th><th>Address</th><th class="text-end">Screens</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var theatre in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold"><a asp-action="Details" asp-route-id="@theatre.Id">@theatre.Name</a></td>
+                    <td>@theatre.City</td>
+                    <td class="small text-muted">@theatre.Address</td>
+                    <td class="text-end">@theatre.ScreenCount</td>
+                    <td><span class="badge @(theatre.IsActive ? "text-bg-success" : "text-bg-secondary")">@(theatre.IsActive ? "Active" : "Inactive")</span></td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@theatre.Id">Screens</a>
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@theatre.Id">Edit</a>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">No theatres yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model='PagerViewModel.For(Model, "Index", new { cityId })' />

@@ -1,0 +1,172 @@
+@model DashboardViewModel
+@inject IAppClock Clock
+@{
+    ViewData["Title"] = "Dashboard";
+    var today = Model.Daily.Count > 0 ? Model.Daily[^1] : null;
+    var yesterday = Model.Daily.Count > 1 ? Model.Daily[^2] : null;
+    var (axisMax, step) = ChartScale.Nice(Model.Daily.Select(d => d.Revenue).DefaultIfEmpty(0m).Max());
+    var peak = Model.Daily.Where(d => d.Revenue > 0).OrderByDescending(d => d.Revenue).FirstOrDefault();
+    string Percent(decimal value) => (value / axisMax * 100m).ToString("0.##", CultureInfo.InvariantCulture);
+
+    (string Text, string Css) Delta(decimal current, decimal previous, Func<decimal, string> format)
+    {
+        var change = current - previous;
+        return change switch
+        {
+            > 0 => ($"+{format(change)} vs yesterday", "delta-up"),
+            < 0 => ($"−{format(-change)} vs yesterday", "delta-down"),
+            _ => ("Same as yesterday", ""),
+        };
+    }
+
+    var revenueDelta = Delta(Model.RevenueToday, yesterday?.Revenue ?? 0m, Formats.InrTile);
+    var bookingsDelta = Delta(Model.BookingsToday, yesterday?.Bookings ?? 0, v => v.ToString("0", CultureInfo.InvariantCulture));
+    var refundsOpen = Model.PendingRefunds + Model.FailedRefunds;
+}
+<div class="admin-page-head">
+    <div>
+        <h1>Dashboard</h1>
+        <p class="text-muted mb-0">@Formats.Date(Clock.Today)</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="Tickets" asp-action="Verify">Verify ticket</a>
+        <a class="btn btn-brand" asp-controller="Shows" asp-action="Create">Schedule show</a>
+    </div>
+</div>
+
+<section class="kpi-row" aria-label="Key figures">
+    <article class="stat-tile">
+        <h2 class="stat-label">Revenue today</h2>
+        <p class="stat-value">@Formats.InrTile(Model.RevenueToday)</p>
+        <p class="stat-delta @revenueDelta.Css">@revenueDelta.Text</p>
+    </article>
+    <article class="stat-tile">
+        <h2 class="stat-label">Bookings today</h2>
+        <p class="stat-value">@Model.BookingsToday.ToString("N0", Formats.India)</p>
+        <p class="stat-delta @bookingsDelta.Css">@bookingsDelta.Text · @Model.TicketsToday @(Model.TicketsToday == 1 ? "ticket" : "tickets")</p>
+    </article>
+    <article class="stat-tile">
+        <h2 class="stat-label">Revenue, last 7 days</h2>
+        <p class="stat-value">@Formats.InrTile(Model.RevenueLast7Days)</p>
+        <p class="stat-delta">@Model.Daily.Sum(d => d.Bookings) confirmed bookings</p>
+    </article>
+    <article class="stat-tile">
+        <h2 class="stat-label">Seats sold, next 24 hours</h2>
+        <p class="stat-value">@Model.OccupancyPercent%</p>
+        <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Model.OccupancyPercent" aria-label="Seats sold in the next 24 hours">
+            <span style="width: @Model.OccupancyPercent%"></span>
+        </div>
+        <p class="stat-delta">@Model.SeatsBookedNext24Hours.ToString("N0", Formats.India) of @Model.SeatCapacityNext24Hours.ToString("N0", Formats.India) seats · @Model.ShowsNext24Hours shows</p>
+    </article>
+    <article class="stat-tile">
+        <h2 class="stat-label">Refunds in progress</h2>
+        <p class="stat-value">@refundsOpen</p>
+        @if (Model.FailedRefunds > 0)
+        {
+            <p class="stat-delta"><span class="status-icon status-warning" aria-hidden="true">!</span> @Model.FailedRefunds failed — <a asp-controller="Bookings" asp-action="Index">retry from bookings</a></p>
+        }
+        else
+        {
+            <p class="stat-delta"><span class="status-icon status-good" aria-hidden="true">✓</span> @(refundsOpen == 0 ? "Nothing waiting" : "Being sent automatically")</p>
+        }
+    </article>
+</section>
+
+<div class="row g-3 mt-1">
+    <div class="col-xl-7">
+        <figure class="viz-card" aria-labelledby="revenue-title">
+            <figcaption>
+                <h2 class="viz-title" id="revenue-title">Revenue, last 7 days</h2>
+                <p class="viz-subtitle">Confirmed bookings by day · @Formats.Inr(Model.RevenueLast7Days) in total</p>
+            </figcaption>
+            <div class="viz-plot">
+                <div class="viz-grid" aria-hidden="true">
+                    @for (var tick = 0; tick <= 4; tick++)
+                    {
+                        var value = step * tick;
+                        <div class="viz-gridline @(tick == 0 ? "baseline" : null)" style="bottom: @Percent(value)%">
+                            <span class="viz-tick">@Formats.InrCompact(value)</span>
+                        </div>
+                    }
+                </div>
+                <div class="viz-cols">
+                    @foreach (var day in Model.Daily)
+                    {
+                        var isToday = day == today;
+                        var bookingsText = $"{day.Bookings} {(day.Bookings == 1 ? "booking" : "bookings")}";
+                        <div class="viz-col" tabindex="0"
+                             data-title="@(isToday ? "Today" : Formats.Date(day.Day))" data-value="@Formats.Inr(day.Revenue)" data-detail="@bookingsText"
+                             aria-label="@Formats.Date(day.Day): @Formats.Inr(day.Revenue) from @bookingsText">
+                            <div class="viz-bar" style="height: @Percent(day.Revenue)%"></div>
+                            @if (day.Revenue > 0 && (isToday || day == peak))
+                            {
+                                <span class="viz-cap" style="bottom: @Percent(day.Revenue)%">@Formats.InrCompact(day.Revenue)</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="viz-x" aria-hidden="true">
+                @foreach (var day in Model.Daily)
+                {
+                    <span>@(day == today ? "Today" : day.Day.ToString("ddd", CultureInfo.InvariantCulture))<small>@day.Day.ToString("d MMM", CultureInfo.InvariantCulture)</small></span>
+                }
+            </div>
+            @if (Model.RevenueLast7Days == 0)
+            {
+                <p class="viz-empty">No confirmed bookings in the last 7 days yet.</p>
+            }
+            <div class="viz-tooltip" role="status" hidden>
+                <span class="viz-key" aria-hidden="true"></span>
+                <strong></strong>
+                <span class="viz-tooltip-label"></span>
+            </div>
+            <details class="viz-table-toggle">
+                <summary>View as table</summary>
+                <table class="table table-sm mb-0 mt-2">
+                    <thead><tr><th>Day</th><th class="text-end">Bookings</th><th class="text-end">Revenue</th></tr></thead>
+                    <tbody>
+                        @foreach (var day in Model.Daily)
+                        {
+                            <tr><td>@Formats.Date(day.Day)</td><td class="text-end">@day.Bookings</td><td class="text-end">@Formats.Inr(day.Revenue)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+        </figure>
+    </div>
+    <div class="col-xl-5">
+        <div class="admin-card h-100">
+            <h2 class="viz-title">Top movies, last 7 days</h2>
+            <p class="viz-subtitle">By revenue from confirmed bookings</p>
+            @if (Model.TopMovies.Count == 0)
+            {
+                <p class="text-muted small mb-0">No bookings yet.</p>
+            }
+            else
+            {
+                <table class="table admin-table mb-0">
+                    <thead><tr><th>Movie</th><th class="text-end">Tickets</th><th class="text-end">Revenue</th></tr></thead>
+                    <tbody>
+                        @foreach (var movie in Model.TopMovies)
+                        {
+                            <tr><td class="fw-semibold">@movie.Title</td><td class="text-end">@movie.Tickets</td><td class="text-end">@Formats.Inr(movie.Revenue)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="admin-card mt-3">
+    <div class="d-flex justify-content-between align-items-baseline">
+        <h2 class="viz-title">Recent bookings</h2>
+        <a asp-controller="Bookings" asp-action="Index">All bookings</a>
+    </div>
+    <partial name="_BookingTable" model="Model.RecentBookings" />
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-charts.js" asp-append-version="true"></script>
+}

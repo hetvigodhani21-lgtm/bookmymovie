@@ -1,0 +1,67 @@
+@model ShowListViewModel
+@{
+    ViewData["Title"] = "Shows";
+}
+<div class="admin-page-head">
+    <h1>Shows</h1>
+    <a class="btn btn-brand" asp-action="Create">Schedule show</a>
+</div>
+<form method="get" class="admin-filters">
+    <input type="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")" class="form-control" aria-label="Date" />
+    <select name="cityId" class="form-select" asp-items="Model.Cities" aria-label="City"><option value="">All cities</option></select>
+    <select name="movieId" class="form-select" asp-items="Model.Movies" aria-label="Movie"><option value="">All movies</option></select>
+    <div class="form-check text-nowrap">
+        <input type="checkbox" class="form-check-input" id="includeCancelled" name="includeCancelled" value="true" checked="@Model.IncludeCancelled" />
+        <label class="form-check-label" for="includeCancelled">Show cancelled</label>
+    </div>
+    <button type="submit" class="btn btn-outline-secondary">Filter</button>
+</form>
+<p class="small text-muted">@(Model.Date is null ? "Showing today and later." : $"Showing {Formats.Date(Model.Date.Value)}.")</p>
+<div class="admin-card">
+    <table class="table admin-table mb-0 align-middle">
+        <thead><tr><th>When</th><th>Movie</th><th>Theatre · screen</th><th class="text-end">Occupancy</th><th class="text-end">Bookings</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var show in Model.Shows.Items)
+            {
+                var occupancy = show.Capacity == 0 ? 0 : show.SeatsBooked * 100 / show.Capacity;
+                <tr class="@(show.IsCancelled ? "table-row-muted" : null)">
+                    <td class="text-nowrap">@Formats.DateAndTime(show.StartTime)<div class="small text-muted">ends @Formats.Time(show.EndTime)</div></td>
+                    <td class="fw-semibold">@show.Movie @if (show.IsCancelled) { <span class="badge text-bg-danger ms-1">Cancelled</span> }</td>
+                    <td>@show.Theatre · @show.Screen<div class="small text-muted">@show.City</div></td>
+                    <td class="text-end">@show.SeatsBooked / @show.Capacity <div class="small text-muted">@occupancy%</div></td>
+                    <td class="text-end">@show.Bookings</td>
+                    <td class="text-end">
+                        @if (!show.IsCancelled)
+                        {
+                            <div class="d-inline-flex gap-1 align-items-start">
+                                @if (show.Bookings == 0)
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@show.Id">Edit</a>
+                                }
+                                <details class="cancel-show">
+                                    <summary class="btn btn-sm btn-outline-danger">Cancel</summary>
+                                    <form asp-action="Cancel" asp-route-id="@show.Id" method="post" class="cancel-show-form">
+                                        <label class="form-label small mb-1" for="reason-@show.Id">Reason (sent to customers)</label>
+                                        <input id="reason-@show.Id" name="Reason" class="form-control form-control-sm" maxlength="200" required placeholder="e.g. Projector failure" />
+                                        <button type="submit" class="btn btn-sm btn-danger mt-2 w-100">Cancel show &amp; refund @show.Bookings booking(s)</button>
+                                    </form>
+                                </details>
+                                @if (show.Bookings == 0)
+                                {
+                                    <form asp-action="Delete" asp-route-id="@show.Id" method="post" data-confirm="Delete this show?">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Delete</button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Shows.Items.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">No shows match these filters.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model='PagerViewModel.For(Model.Shows, "Index", new { date = Model.Date?.ToString("yyyy-MM-dd"), cityId = Model.CityId, movieId = Model.MovieId, includeCancelled = Model.IncludeCancelled ? "true" : null })' />

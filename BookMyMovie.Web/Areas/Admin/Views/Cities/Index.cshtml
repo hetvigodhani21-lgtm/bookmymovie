@@ -1,0 +1,30 @@
+@model IReadOnlyList<CityRow>
+@{
+    ViewData["Title"] = "Cities";
+}
+<div class="admin-page-head">
+    <h1>Cities</h1>
+    <a class="btn btn-brand" asp-action="Create">Add city</a>
+</div>
+<div class="admin-card">
+    <table class="table admin-table mb-0">
+        <thead><tr><th>City</th><th>State</th><th class="text-end">Theatres</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var city in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@city.Name</td>
+                    <td>@city.State</td>
+                    <td class="text-end"><a asp-controller="Theatres" asp-action="Index" asp-route-cityId="@city.Id">@city.TheatreCount</a></td>
+                    <td><span class="badge @(city.IsActive ? "text-bg-success" : "text-bg-secondary")">@(city.IsActive ? "Active" : "Inactive")</span></td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@city.Id">Edit</a>
+                        <form asp-action="Delete" asp-route-id="@city.Id" method="post" class="d-inline" data-confirm="Delete @city.Name?">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" disabled="@(city.TheatreCount > 0)" title="@(city.TheatreCount > 0 ? "Remove its theatres first" : null)">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

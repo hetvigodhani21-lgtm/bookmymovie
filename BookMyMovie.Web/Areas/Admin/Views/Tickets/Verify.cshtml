@@ -1,0 +1,75 @@
+@model TicketVerifyViewModel
+@{
+    ViewData["Title"] = "Verify ticket";
+    var ticket = Model.Ticket;
+    var valid = ticket is not null && ticket.Status == BookingStatus.Confirmed && !ticket.ShowCancelled && Model.SignatureValid != false;
+}
+<div class="admin-page-head">
+    <div>
+        <h1>Verify ticket</h1>
+        <p class="text-muted mb-0">Scan the customer's QR code (most scanners type it in and press Enter) or type the booking ID.</p>
+    </div>
+</div>
+<div class="admin-card admin-form">
+    <form method="get" class="d-flex gap-2">
+        <input type="text" name="code" value="@Model.Code" class="form-control form-control-lg font-monospace" placeholder="BMM|… or BMMXXXXXXXX" autofocus autocomplete="off" aria-label="Ticket code" />
+        <button type="submit" class="btn btn-brand btn-lg">Check</button>
+    </form>
+</div>
+
+@if (Model.Error is not null)
+{
+    <div class="verify-result invalid mt-3"><span class="status-icon status-critical" aria-hidden="true">✕</span> @Model.Error</div>
+}
+else if (ticket is not null)
+{
+    <div class="verify-result @(valid ? "valid" : "invalid") mt-3">
+        @if (valid && ticket.CheckedInAt is null)
+        {
+            <span class="status-icon status-good" aria-hidden="true">✓</span>
+            <strong>Valid ticket</strong>
+        }
+        else if (valid)
+        {
+            <span class="status-icon status-warning" aria-hidden="true">!</span>
+            <strong>Already admitted</strong>
+            <span>at @Formats.DateAndTime(ticket.CheckedInAt!.Value)</span>
+        }
+        else
+        {
+            <span class="status-icon status-critical" aria-hidden="true">✕</span>
+            <strong>Not valid</strong>
+            <span>
+                @(Model.SignatureValid == false ? "The QR signature doesn't match — this code was not issued by BookMyMovie."
+                    : ticket.ShowCancelled ? "The show was cancelled."
+                    : $"The booking is {ticket.Status.ToString().ToLowerInvariant()}.")
+            </span>
+        }
+        @if (Model.SignatureValid is null)
+        {
+            <span class="small text-muted ms-2">(looked up by booking ID — no QR signature to check)</span>
+        }
+    </div>
+
+    <div class="admin-card mt-3">
+        <div class="row g-3">
+            <div class="col-md-8">
+                <p class="h5 mb-1">@ticket.MovieTitle</p>
+                <p class="mb-1">@Formats.DateAndTime(ticket.StartTime) · @ticket.TheatreName, @ticket.ScreenName</p>
+                <p class="mb-1">Seats <strong>@string.Join(", ", ticket.SeatLabels)</strong></p>
+                <p class="text-muted mb-0">@ticket.CustomerName · <span class="font-monospace">@ticket.Reference</span></p>
+            </div>
+            <div class="col-md-4 d-flex align-items-center justify-content-md-end">
+                @if (valid && ticket.CheckedInAt is null)
+                {
+                    <form asp-action="Admit" method="post">
+                        <input type="hidden" name="reference" value="@ticket.Reference" />
+                        <input type="hidden" name="code" value="@Model.Code" />
+                        <button type="submit" class="btn btn-success btn-lg">Admit @ticket.SeatLabels.Count @(ticket.SeatLabels.Count == 1 ? "guest" : "guests")</button>
+                    </form>
+                }
+                <a class="btn btn-link" asp-controller="Bookings" asp-action="Details" asp-route-id="@ticket.Reference">Booking details</a>
+            </div>
+        </div>
+    </div>
+}

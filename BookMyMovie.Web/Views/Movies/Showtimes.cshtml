@@ -1,0 +1,97 @@
+@model ShowtimesViewModel
+@{
+    var movie = Model.Movie;
+    ViewData["Title"] = $"{movie.Title} — showtimes";
+}
+<section class="page-hero">
+    @if (movie.BackdropPath is not null)
+    {
+        <div class="bg"><img src="@movie.BackdropPath" alt="" /></div>
+    }
+    <div class="container d-flex align-items-center gap-3">
+        <div class="thumb d-none d-sm-block"><partial name="_Poster" model="new PosterViewModel(movie.Id, movie.Title, movie.PosterPath, null, true)" /></div>
+        <div>
+            <span class="kicker"><i class="bi bi-ticket-perforated" aria-hidden="true"></i> Book tickets</span>
+            <h1 class="mt-1"><a asp-action="Details" asp-route-id="@movie.Id">@movie.Title</a></h1>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <span class="tag">@movie.Language</span>
+                <span class="tag">@movie.Certificate</span>
+                <span class="tag"><i class="bi bi-clock" aria-hidden="true"></i>@Formats.Duration(movie.DurationMinutes)</span>
+                @foreach (var genre in movie.GetGenres())
+                {
+                    <span class="tag">@genre</span>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<nav class="date-strip-wrap" aria-label="Choose a date">
+    <div class="container date-strip">
+        @foreach (var date in Model.Dates)
+        {
+            var hasShows = Model.DatesWithShows.Contains(date);
+            var selected = date == Model.SelectedDate;
+            <a class="date-pill @(selected ? "active" : null) @(hasShows ? null : "empty")" aria-current="@(selected ? "date" : null)"
+               asp-action="Showtimes" asp-route-id="@movie.Id" asp-route-date="@date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                <span class="dow">@date.ToString("ddd", CultureInfo.InvariantCulture)</span>
+                <span class="day">@date.Day</span>
+                <span class="mon">@date.ToString("MMM", CultureInfo.InvariantCulture)</span>
+            </a>
+        }
+    </div>
+</nav>
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <p class="text-2 mb-0"><i class="bi bi-geo-alt-fill text-brand me-1" aria-hidden="true"></i>@(Model.City?.Name ?? "No city selected") · @Formats.Date(Model.SelectedDate)</p>
+        <div class="legend">
+            <span><i class="dot available"></i>Available</span>
+            <span><i class="dot filling"></i>Filling fast</span>
+            <span><i class="dot sold-out"></i>Sold out</span>
+        </div>
+    </div>
+
+    @if (Model.City is null)
+    {
+        <div class="empty-state"><i class="bi bi-geo-alt" aria-hidden="true"></i>Please choose a city to see showtimes.</div>
+    }
+    else if (Model.Theatres.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-calendar-x" aria-hidden="true"></i>
+            No shows for @movie.Title in @Model.City.Name on @Formats.Date(Model.SelectedDate).
+            @if (Model.DatesWithShows.Count > 0)
+            {
+                <span>Try another date above.</span>
+            }
+        </div>
+    }
+
+    @foreach (var theatre in Model.Theatres)
+    {
+        <div class="theatre-row">
+            <div class="theatre-info">
+                <h2><i class="bi bi-buildings" aria-hidden="true"></i>@theatre.Name</h2>
+                <p>@theatre.Address</p>
+                <div class="amenities"><span><i class="bi bi-qr-code me-1" aria-hidden="true"></i>E-ticket</span><span><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Cancellable</span></div>
+            </div>
+            <div class="showtime-list">
+                @foreach (var show in theatre.Shows)
+                {
+                    var tooltip = $"{show.ScreenName} · {Formats.Inr(show.MinPrice)}–{Formats.Inr(show.MaxPrice)} · {show.AvailableSeats} of {show.TotalSeats} seats left";
+                    if (show.Availability == "sold-out")
+                    {
+                        <span class="showtime sold-out" title="Sold out">@Formats.Time(show.StartTime)<small>Sold out</small></span>
+                    }
+                    else
+                    {
+                        <a class="showtime @show.Availability" title="@tooltip" asp-controller="Shows" asp-action="Seats" asp-route-id="@show.ShowId">
+                            @Formats.Time(show.StartTime)<small>@show.ScreenName · from @Formats.Inr(show.MinPrice)</small>
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>

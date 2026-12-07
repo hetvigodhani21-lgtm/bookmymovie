@@ -1,0 +1,60 @@
+@model ScreenFormModel
+@{
+    var editing = Model.Id is not null;
+    ViewData["Title"] = editing ? $"Edit {Model.Name}" : "Add screen";
+}
+<div class="admin-page-head">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="text-muted mb-0">@Model.TheatreName</p>
+    </div>
+    <a class="btn btn-link" asp-controller="Theatres" asp-action="Details" asp-route-id="@Model.TheatreId">Back to theatre</a>
+</div>
+<div class="admin-card admin-form">
+    <form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
+        <input type="hidden" asp-for="TheatreId" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        @if (Model.LayoutLocked)
+        {
+            <div class="alert alert-info small">This screen already has shows, so its seats are referenced by bookings. Only the name and aisle position can change.</div>
+        }
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="AisleAfter" class="form-label"></label>
+                <input asp-for="AisleAfter" class="form-control" type="number" min="0" />
+                <span asp-validation-for="AisleAfter" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Rows" class="form-label"></label>
+                <input asp-for="Rows" class="form-control" type="number" min="1" max="26" readonly="@Model.LayoutLocked" />
+                <span asp-validation-for="Rows" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="SeatsPerRow" class="form-label"></label>
+                <input asp-for="SeatsPerRow" class="form-control" type="number" min="1" max="40" readonly="@Model.LayoutLocked" />
+                <span asp-validation-for="SeatsPerRow" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="ReclinerRows" class="form-label"></label>
+                <input asp-for="ReclinerRows" class="form-control" type="number" min="0" readonly="@Model.LayoutLocked" />
+                <span asp-validation-for="ReclinerRows" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="PremiumRows" class="form-label"></label>
+                <input asp-for="PremiumRows" class="form-control" type="number" min="0" readonly="@Model.LayoutLocked" />
+                <span asp-validation-for="PremiumRows" class="text-danger small"></span>
+            </div>
+        </div>
+        <p class="small text-muted mt-3 mb-0">Row A is nearest the screen. The rows furthest back become recliners, the rows in front of them premium, and the rest regular.</p>
+        <button type="submit" class="btn btn-brand mt-4">@(editing ? "Save changes" : "Create screen")</button>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
